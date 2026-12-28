@@ -4,6 +4,14 @@ from analyze_transactions import analyze_transactions
 
 
 class AnalyzeTest(unittest.TestCase):
+    def test_ignores_transactions_that_are_not_completed(self):
+            transactions = [
+                {"user_id": 1, "amount": 100, "status": "pending"},
+                {"user_id": 2, "amount": 50, "status": "failed"},
+            ]
+    
+            self.assertEqual(analyze_transactions(transactions), [])
+    
     def test_empty_transactions(self):
         self.assertEqual(analyze_transactions([]), [])
 
@@ -18,14 +26,7 @@ class AnalyzeTest(unittest.TestCase):
             [{"user_id": 1, "total": 100, "count": 1, "average": 100}],
         )
 
-    def test_ignores_transactions_that_are_not_completed(self):
-        transactions = [
-            {"user_id": 1, "amount": 100, "status": "pending"},
-            {"user_id": 2, "amount": 50, "status": "failed"},
-        ]
-
-        self.assertEqual(analyze_transactions(transactions), [])
-
+    
     def test_aggregates_completed_transactions_per_user(self):
         transactions = [
             {"user_id": 1, "amount": 100, "status": "completed"},
@@ -76,6 +77,18 @@ class AnalyzeTest(unittest.TestCase):
             ],
         )
 
+    def test_sorts_by_total_descending(self):
+        transactions = [
+            {"user_id": 1, "amount": 10, "status": "completed"},
+            {"user_id": 2, "amount": 100, "status": "completed"},
+        ]
+    
+        result = analyze_transactions(transactions)
+    
+        self.assertEqual(
+            [row["user_id"] for row in result],
+            [2, 1],
+        )
 
 if __name__ == "__main__":
     unittest.main()
