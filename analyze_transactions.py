@@ -1,5 +1,4 @@
-from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable
 from typing import TypedDict
 
 STATUS_COMPLETED = "completed"
@@ -15,32 +14,26 @@ class TransactionGrouped(TypedDict):
     count: int
     average: float
 
-def analyze_transactions(transactions: Sequence[TransactionInput]) -> Sequence[TransactionGrouped]:
-    unique_users = []
+def analyze_transactions(transactions: Iterable[TransactionInput]) -> Iterable[TransactionGrouped]:
     result = []
+    users = {}
 
     for tr in transactions:
-        user_id, amount, status = tr.values()
+        user_id = tr["user_id"]
+        amount = tr["amount"]
+        status = tr["status"]
         if status != STATUS_COMPLETED:
             continue
 
-        is_append = False
-
-        try:
-            user_index = unique_users.index(user_id)
-            transaction_result = result[user_index]            
-            
-        except ValueError:
-            unique_users.append(user_id)            
-            transaction_result = defaultdict(int)
-            transaction_result["user_id"] = user_id
-            is_append = True         
-
-        transaction_result["total"] += amount
-        transaction_result["count"] += 1
-        transaction_result["average"] = transaction_result["total"] / transaction_result["count"]
-
-        if is_append:
-            result.append(dict(transaction_result))
-
-    return result
+        if users.get(user_id):
+            users[user_id]["total"] += amount
+            users[user_id]["count"] +=1
+        else:
+            users[user_id] = { "total": amount, "count": 1 }
+    result = [{ "user_id": user_id, "total": users[user_id]["total"], "count": users[user_id]["count"] } for user_id in users.keys()]
+    
+    result_averaged = map(lambda r: r | {"average": r["total"] / r["count"]}, result)
+    return sorted(
+        list(result_averaged),
+        key=lambda row: (-row["total"], row["user_id"])
+    )
